@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FairShare Budget v7 (Auto-Save)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --green: #059669;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 10px; 
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: var(--card);
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            box-sizing: border-box; 
+        }
+        h1 { 
+            text-align: center; 
+            color: var(--primary); 
+            margin-top: 0; 
+            font-size: 1.5rem;
+        }
+        .section { margin-bottom: 1.5rem; }
+        
+        label { 
+            display: block; 
+            margin-bottom: 0.3rem; 
+            font-weight: 600; 
+            font-size: 0.85rem; 
+            color: #4b5563;
+        }
+        
+        /* GRID LAYOUT FOR EXPENSES */
+        .expense-row {
+            display: grid;
+            grid-template-columns: 1fr 5.5rem; 
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-sizing: border-box; 
+            font-size: 16px; 
+            background-color: #fff;
+        }
+        input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+        
+        .total-display-bar {
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: var(--green);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-add { background-color: #e5e7eb; color: #374151; width: auto; margin: 0 auto; padding: 8px 20px; font-size: 0.9rem; }
+        .btn-calc { background-color: var(--primary); color: white; margin-top: 20px; }
+        .btn-print { background-color: #4b5563; color: white; margin-top: 15px; display: none; }
+        .btn-reset { background: none; border: none; color: #9ca3af; font-size: 0.8rem; margin-top: 20px; text-decoration: underline; width: 100%; cursor: pointer;}
+
+        /* RESULTS STYLING */
+        .result-box {
+            background-color: #eff6ff;
+            border: 2px solid #bfdbfe;
+            padding: 1.2rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+            display: none; 
+        }
+        .person-result { 
+            margin-bottom: 15px; 
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #bfdbfe;
+        }
+        .person-header {
+            font-size: 0.85rem; 
+            text-transform: uppercase; 
+            color: #1e40af; 
+            font-weight: 800; 
+            margin-bottom: 8px;
+        }
+        .monthly-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #4b5563;
+            margin-bottom: 10px;
+        }
+        .monthly-val { font-weight: bold; color: #1f2937; }
+        .paycheck-box {
+            background-color: white;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        .paycheck-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #6b7280;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .big-money { 
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            color: var(--primary); 
+            line-height: 1.1;
+        }
+
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        .report-table th { text-align: left; border-bottom: 2px solid #cbd5e1; padding: 5px; color: #64748b; }
+        .report-table td { border-bottom: 1px solid #e2e8f0; padding: 5px; }
+        .report-table td:last-child { text-align: right; font-weight: 500; }
+
+        /* PRINT SETTINGS */
+        @media print {
+            body { background-color: white; padding: 0; }
+            .container { box-shadow: none; max-width: 100%; width: 100%; padding: 0; }
+            .input-zone, .btn, h1, .total-display-bar { display: none !important; }
+            .result-box { display: block !important; border: none; background-color: white; padding: 0; margin-top: 0; }
+            .print-header { display: block !important; text-align: center; margin-bottom: 20px; border-bottom: 2px solid #2563eb; padding-bottom: 10px;}
+            .person-result { page-break-inside: avoid; }
+            .result-box { background-color: white; border: none; }
+            .paycheck-box { border: 2px solid #1f2937; }
+        }
+        .print-header { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="input-zone">
+        <h1>⚖️ FairShare v7</h1>
+        
+        <div class="section">
+            <label>📝 Monthly Expenses</label>
+            <div class="total-display-bar">Total: $<span id="runningTotalDisplay">0.00</span></div>
+            <div id="expense-container"></div>
+            <button class="btn btn-add" onclick="addExpenseRow()">+ Add Row</button>
+        </div>
+
+        <hr style="border:0; border-top:1px solid #e5e7eb; margin:20px 0;">
+
+        <div class="section">
+            <label>👤 Person 1</label>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="nameA" value="Person 1" placeholder="Name">
+                <input type="number" inputmode="decimal" id="paycheckA" placeholder="Paycheck $">
+            </div>
+            <select id="freqA" style="margin-top:5px;">
+                <option value="52">Weekly Pay</option>
+                <option value="26" selected>Bi-Weekly Pay</option>
+                <option value="24">Semi-Monthly Pay</option>
+                <option value="12">Monthly Pay</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <label>👤 Person 2</label>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="nameB" value="Person 2" placeholder="Name">
+                <input type="number" inputmode="decimal" id="paycheckB" placeholder="Paycheck $">
+            </div>
+            <select id="freqB" style="margin-top:5px;">
+                <option value="52" selected>Weekly Pay</option>
+                <option value="26">Bi-Weekly Pay</option>
+                <option value="24">Semi-Monthly Pay</option>
+                <option value="12">Monthly Pay</option>
+            </select>
+        </div>
+
+        <button class="btn btn-calc" onclick="calculate()">Calculate & Save</button>
+        <button class="btn-reset" onclick="clearData()">Clear saved data</button>
+    </div>
+
+    <div class="print-header">
+        <h2 style="margin:0; color:#2563eb;">FairShare Budget Report</h2>
+        <p style="margin:5px 0 0 0; color:#64748b; font-size:0.9rem;">Fair Contribution Plan</p>
+    </div>
+
+    <div id="results" class="result-box"></div>
+    
+    <button id="printBtn" class="btn btn-print" onclick="window.print()">📄 Save as PDF / Print</button>
+</div>
+
+<script>
+    // LOAD DATA ON STARTUP
+    window.onload = function() {
+        loadData();
+    };
+
+    function addExpenseRow(labelVal = "", amtVal = "") {
+        const container = document.getElementById('expense-container');
+        const div = document.createElement('div');
+        div.className = 'expense-row';
+        div.innerHTML = `
+            <input type="text" class="expense-label" value="${labelVal}" placeholder="Expense Name">
+            <input type="number" inputmode="decimal" class="expense-amt" value="${amtVal}" placeholder="$" oninput="updateTotal()">
+        `;
+        container.appendChild(div);
+        updateTotal(); // Update total immediately if adding data
+    }
+
+    function updateTotal() {
+        const amounts = document.getElementsByClassName('expense-amt');
+        let sum = 0;
+        for(let input of amounts) { if(!isNaN(parseFloat(input.value))) sum += parseFloat(input.value); }
+        document.getElementById('runningTotalDisplay').innerText = sum.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        return sum; 
+    }
+
+    function calculate() {
+        // 1. Save the data first
+        saveData();
+
+        const totalExpenses = updateTotal(); 
+        
+        const nameA = document.getElementById('nameA').value || 'Person 1';
+        const rawPayA = parseFloat(document.getElementById('paycheckA').value) || 0;
+        const freqA = parseFloat(document.getElementById('freqA').value);
+
+        const nameB = document.getElementById('nameB').value || 'Person 2';
+        const rawPayB = parseFloat(document.getElementById('paycheckB').value) || 0;
+        const freqB = parseFloat(document.getElementById('freqB').value);
+
+        if (totalExpenses === 0 || rawPayA + rawPayB === 0) { alert("Please add expenses and income."); return; }
+
+        const monthlyIncomeA = (rawPayA * freqA) / 12;
+        const monthlyIncomeB = (rawPayB * freqB) / 12;
+        const totalMonthlyIncome = monthlyIncomeA + monthlyIncomeB;
+        
+        const shareA = monthlyIncomeA / totalMonthlyIncome;
+        const shareB = monthlyIncomeB / totalMonthlyIncome;
+        const monthlyLiabilityA = totalExpenses * shareA;
+        const monthlyLiabilityB = totalExpenses * shareB;
+        const perCheckA = (monthlyLiabilityA * 12) / freqA;
+        const perCheckB = (monthlyLiabilityB * 12) / freqB;
+
+        let expenseRowsHTML = '';
+        const inputs = document.getElementsByClassName('expense-row');
+        for(let row of inputs) {
+            let label = row.querySelector('.expense-label').value;
+            let amt = parseFloat(row.querySelector('.expense-amt').value);
+            if (amt > 0) {
+                if(!label) label = "Unlabeled Item";
+                expenseRowsHTML += `<tr><td>${label}</td><td>$${amt.toFixed(2)}</td></tr>`;
+            }
+        }
+
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.style.display = 'block';
+        document.getElementById('printBtn').style.display = 'block';
+
+        resultsDiv.innerHTML = `
+            <div style="text-align:center; margin-bottom:20px; color:#374151;">
+                <strong>Household Monthly Income:</strong> $${totalMonthlyIncome.toLocaleString(undefined, {maximumFractionDigits:0})}<br>
+                <strong>Split:</strong> ${(shareA*100).toFixed(1)}% / ${(shareB*100).toFixed(1)}%
+            </div>
+
+            <div class="person-result">
+                <div class="person-header">${nameA}</div>
+                <div class="monthly-row">
+                    <span>Total Monthly Share:</span>
+                    <span class="monthly-val">$${monthlyLiabilityA.toFixed(2)}</span>
+                </div>
+                <div class="paycheck-box">
+                    <div class="paycheck-label">Reserve Per Paycheck</div>
+                    <div class="big-money">$${perCheckA.toFixed(2)}</div>
+                </div>
+            </div>
+
+            <div class="person-result">
+                <div class="person-header">${nameB}</div>
+                <div class="monthly-row">
+                    <span>Total Monthly Share:</span>
+                    <span class="monthly-val">$${monthlyLiabilityB.toFixed(2)}</span>
+                </div>
+                <div class="paycheck-box">
+                    <div class="paycheck-label">Reserve Per Paycheck</div>
+                    <div class="big-money">$${perCheckB.toFixed(2)}</div>
+                </div>
+            </div>
+
+            <div style="margin-top:30px;">
+                <div class="person-header">EXPENSE BREAKDOWN</div>
+                <table class="report-table">
+                    ${expenseRowsHTML}
+                    <tr style="font-weight:bold; background-color:#f8fafc;">
+                        <td style="border-bottom:none; padding-top:10px;">TOTAL</td>
+                        <td style="border-bottom:none; padding-top:10px;">$${totalExpenses.toFixed(2)}</td>
+                    </tr>
+                </table>
+            </div>
+        `;
+        
+        resultsDiv.scrollIntoView({behavior: "smooth"});
+    }
+
+    // --- SAVE / LOAD FUNCTIONS ---
+
+    function saveData() {
+        const expenseRows = [];
+        document.querySelectorAll('.expense-row').forEach(row => {
+            expenseRows.push({
+                label: row.querySelector('.expense-label').value,
+                amount: row.querySelector('.expense-amt').value
+            });
+        });
+
+        const data = {
+            nameA: document.getElementById('nameA').value,
+            paycheckA: document.getElementById('paycheckA').value,
+            freqA: document.getElementById('freqA').value,
+            nameB: document.getElementById('nameB').value,
+            paycheckB: document.getElementById('paycheckB').value,
+            freqB: document.getElementById('freqB').value,
+            expenses: expenseRows
+        };
+
+        localStorage.setItem('fairShareBudgetV7', JSON.stringify(data));
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('fairShareBudgetV7');
+        
+        if (saved) {
+            const data = JSON.parse(saved);
+            
+            // Restore People
+            document.getElementById('nameA').value = data.nameA || "Person 1";
+            document.getElementById('paycheckA').value = data.paycheckA || "";
+            document.getElementById('freqA').value = data.freqA || "26";
+            document.getElementById('nameB').value = data.nameB || "Person 2";
+            document.getElementById('paycheckB').value = data.paycheckB || "";
+            document.getElementById('freqB').value = data.freqB || "52";
+
+            // Restore Expenses
+            const container = document.getElementById('expense-container');
+            container.innerHTML = ""; // Clear default
+            if (data.expenses && data.expenses.length > 0) {
+                data.expenses.forEach(item => {
+                    addExpenseRow(item.label, item.amount);
+                });
+            } else {
+                for(let i=0; i<8; i++) addExpenseRow();
+            }
+        } else {
+            // No saved data? Load defaults
+            for(let i=0; i<8; i++) addExpenseRow();
+        }
+        updateTotal();
+    }
+
+    function clearData() {
+        if(confirm("Are you sure you want to clear all saved data?")) {
+            localStorage.removeItem('fairShareBudgetV7');
+            location.reload();
+        }
+    }
+</script>
+
+</body>
+</html>
